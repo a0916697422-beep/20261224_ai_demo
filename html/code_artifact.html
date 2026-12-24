@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分類與迴歸模型評估指標 | 互動式教學實驗室</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入字型：Noto Sans TC, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      max-height: 360px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+      touch-action: none;
+    }
+    .tok-kw { color: #c084fc; font-weight: 500; }
+    .tok-str { color: #86efac; }
+    .tok-com { color: #94a3b8; font-style: italic; }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 sm:py-0 sm:h-16 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center text-white font-bold shadow-sm">
+            EV
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900 leading-tight">模型評估指標互動實驗室</h1>
+            <p class="text-xs text-slate-500">Classification & Regression Evaluation Metrics</p>
+          </div>
+        </div>
+
+        <!-- 頂部主分頁切換 -->
+        <nav class="flex bg-slate-100 p-1 rounded-xl self-start sm:self-auto" aria-label="評估指標主分頁">
+          <button id="tab-btn-cls" onclick="switchTab('cls')"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm">
+            分類模型評估指標
+          </button>
+          <button id="tab-btn-reg" onclick="switchTab('reg')"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900">
+            迴歸模型評估指標
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- =================================================================== -->
+    <!-- 分頁一：分類模型評估指標 (Classification - Indigo 主題)                -->
+    <!-- =================================================================== -->
+    <section id="panel-cls" class="space-y-8">
+
+      <!-- 主題簡介橫幅 -->
+      <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-semibold mb-3">
+          Classification Metrics · 離散類別預測評估
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">分類模型評估指標</h2>
+        <p class="text-indigo-100 text-sm sm:text-base max-w-3xl leading-relaxed">
+          分類任務不僅要看「猜對多少」，更要區分<strong>誤報（FP）</strong>與<strong>漏報（FN）</strong>的代價。透過下方的互動模擬器，您可以親手體驗類別不平衡與分類閾值如何影響各項指標。
+        </p>
+      </div>
+
+      <!-- 互動模擬器 A：混淆矩陣與核心指標 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">A</span>
+              互動式混淆矩陣模擬器 (Confusion Matrix)
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">調整 TP、TN、FP、FN 數量，觀察各項分類指標的即時連動變化</p>
+          </div>
+          <!-- 情境預設按鈕 -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="applyPreset('balanced')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+              均衡資料集 (50:50)
+            </button>
+            <button onclick="applyPreset('imbalanced')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+              極度不平衡 (99:1 全猜負類)
+            </button>
+            <button onclick="applyPreset('good_recall')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+              高召回率 (寧可錯殺)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 左側滑桿控制 -->
+          <div class="lg:col-span-4 space-y-4 bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-indigo-700">TP (真陽性：實際正 / 預測正)</span>
+                <span id="val-tp" class="font-mono text-slate-900">42</span>
+              </div>
+              <input id="slider-tp" type="range" min="0" max="200" value="42" oninput="updateCM()" class="w-full accent-indigo-600">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">FN (偽陰性：實際正 / 預測負 · 漏報)</span>
+                <span id="val-fn" class="font-mono text-slate-900">8</span>
+              </div>
+              <input id="slider-fn" type="range" min="0" max="200" value="8" oninput="updateCM()" class="w-full accent-rose-500">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">FP (偽陽性：實際負 / 預測正 · 誤報)</span>
+                <span id="val-fp" class="font-mono text-slate-900">10</span>
+              </div>
+              <input id="slider-fp" type="range" min="0" max="200" value="10" oninput="updateCM()" class="w-full accent-amber-500">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-indigo-700">TN (真陰性：實際負 / 預測負)</span>
+                <span id="val-tn" class="font-mono text-slate-900">40</span>
+              </div>
+              <input id="slider-tn" type="range" min="0" max="1000" value="40" oninput="updateCM()" class="w-full accent-indigo-600">
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex justify-between text-xs text-slate-600">
+              <span>總樣本數 (N)</span>
+              <span id="cm-total" class="font-mono font-bold text-slate-900">100</span>
+            </div>
+          </div>
+
+          <!-- 中間 2x2 熱力圖 -->
+          <div class="lg:col-span-4">
+            <div class="text-center text-xs font-bold text-slate-500 mb-2">預測類別 (Predicted)</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div id="cell-tp" class="rounded-xl p-4 border border-indigo-200 text-center transition-colors duration-200">
+                <div class="text-xs font-bold text-indigo-900/80 mb-1">TP (猜對正類)</div>
+                <div id="disp-tp" class="text-3xl font-bold font-mono text-indigo-950">42</div>
+                <div class="text-[11px] text-indigo-900/70 mt-1">實際正 / 預測正</div>
+              </div>
+              <div id="cell-fn" class="rounded-xl p-4 border border-rose-200 text-center transition-colors duration-200">
+                <div class="text-xs font-bold text-rose-900/80 mb-1">FN (漏報)</div>
+                <div id="disp-fn" class="text-3xl font-bold font-mono text-rose-950">8</div>
+                <div class="text-[11px] text-rose-900/70 mt-1">實際正 / 預測負</div>
+              </div>
+              <div id="cell-fp" class="rounded-xl p-4 border border-amber-200 text-center transition-colors duration-200">
+                <div class="text-xs font-bold text-amber-900/80 mb-1">FP (誤報)</div>
+                <div id="disp-fp" class="text-3xl font-bold font-mono text-amber-950">10</div>
+                <div class="text-[11px] text-amber-900/70 mt-1">實際負 / 預測正</div>
+              </div>
+              <div id="cell-tn" class="rounded-xl p-4 border border-indigo-200 text-center transition-colors duration-200">
+                <div class="text-xs font-bold text-indigo-900/80 mb-1">TN (猜對負類)</div>
+                <div id="disp-tn" class="text-3xl font-bold font-mono text-indigo-950">40</div>
+                <div class="text-[11px] text-indigo-900/70 mt-1">實際負 / 預測負</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側即時指標長條圖 -->
+          <div class="lg:col-span-4 space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">準確率 (Accuracy)</span>
+                <span id="metric-acc" class="font-mono font-bold text-indigo-600">82.0%</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-acc" class="h-full bg-indigo-500 rounded-full transition-all duration-200" style="width: 82%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">精確率 (Precision)</span>
+                <span id="metric-prec" class="font-mono font-bold text-blue-600">80.8%</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-prec" class="h-full bg-blue-500 rounded-full transition-all duration-200" style="width: 80.8%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">召回率 (Recall)</span>
+                <span id="metric-rec" class="font-mono font-bold text-violet-600">84.0%</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-rec" class="h-full bg-violet-500 rounded-full transition-all duration-200" style="width: 84%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">F1 分數 (F1-Score)</span>
+                <span id="metric-f1" class="font-mono font-bold text-fuchsia-600">82.4%</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-f1" class="h-full bg-fuchsia-500 rounded-full transition-all duration-200" style="width: 82.4%"></div>
+              </div>
+            </div>
+            <p id="cm-insight" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-lg p-3 leading-relaxed">
+              目前資料集正負樣本均衡，四項指標表現一致，模型具有穩健的分類能力。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 互動模擬器 B：ROC 曲線、AUC 與 Log Loss -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="mb-4">
+          <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">B</span>
+            ROC 曲線、AUC 與分類閾值模擬器
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">拖曳分類閾值 (Threshold)，觀察操作點 (FPR, TPR) 如何在 ROC 曲線上移動，以及 Log Loss 的即時變化</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+          <label class="flex items-center gap-3 text-sm font-medium text-slate-700 flex-1">
+            分類閾值 (Threshold):
+            <span id="roc-th-val" class="font-mono font-bold text-indigo-600 w-10">0.50</span>
+            <input id="roc-th-slider" type="range" min="0" max="1" step="0.02" value="0.5" oninput="drawROC()" class="flex-1 max-w-xs accent-indigo-600">
+          </label>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono">
+              FPR: <strong id="roc-fpr" class="text-rose-600">0.18</strong>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono">
+              TPR (Recall): <strong id="roc-tpr" class="text-indigo-600">0.84</strong>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono">
+              AUC: <strong id="roc-auc" class="text-emerald-600">0.91</strong>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono">
+              Log Loss: <strong id="roc-logloss" class="text-amber-600">0.34</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="canvas-box bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+          <canvas id="canvas-roc"></canvas>
+        </div>
+      </div>
+
+      <!-- 分類指標詳細說明卡片網格 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="cls-cards-grid">
+        <!-- 由 JS 動態填入 -->
+      </div>
+
+      <!-- 分類 Python 程式碼展示 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-slate-900">Python 程式碼展示 (分類模型評估)</h3>
+          <button onclick="copyCode('cls')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+            複製程式碼
+          </button>
+        </div>
+        <div class="bg-slate-900 rounded-xl p-4 overflow-x-auto">
+          <pre class="font-mono text-xs sm:text-sm leading-relaxed text-slate-100"><code id="code-cls"></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 分頁二：迴歸模型評估指標 (Regression - Emerald 主題)                   -->
+    <!-- =================================================================== -->
+    <section id="panel-reg" class="space-y-8 hidden">
+
+      <!-- 主題簡介橫幅 -->
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+        <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-semibold mb-3">
+          Regression Metrics · 連續數值預測評估
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">迴歸模型評估指標</h2>
+        <p class="text-emerald-100 text-sm sm:text-base max-w-3xl leading-relaxed">
+          迴歸模型預測的是連續數值，評估核心在於衡量<strong>真實值與預測值之間的誤差距離（殘差）</strong>。透過下方互動畫布，您可以親手新增資料點與離群值，直觀感受 MAE、MSE、RMSE 與 Adjusted R² 的差異。
+        </p>
+      </div>
+
+      <!-- 互動式迴歸殘差圖模擬器 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">互動式迴歸殘差圖模擬器 (Residual Plot)</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">點擊畫布任意位置新增資料點，觀察垂直殘差線與五項評估指標的即時變化</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addOutlier()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+              + 一鍵加入離群值 (Outlier)
+            </button>
+            <button onclick="resetRegPoints()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">
+              重設資料點
+            </button>
+          </div>
+        </div>
+
+        <!-- 特徵數量 p 滑桿 -->
+        <div class="flex flex-wrap items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+          <label class="flex items-center gap-3 text-sm font-medium text-slate-700">
+            特徵數量 (p，用於計算 Adjusted R²):
+            <span id="reg-p-val" class="font-mono font-bold text-emerald-600">1</span>
+            <input id="reg-p-slider" type="range" min="1" max="10" step="1" value="1" oninput="updateReg()" class="w-36 accent-emerald-600">
+          </label>
+          <span class="text-xs text-slate-500">試著提高 p 值，觀察 Adjusted R² 如何懲罰多餘的特徵！</span>
+        </div>
+
+        <!-- Canvas 畫布 -->
+        <div class="canvas-box bg-slate-50 border border-slate-200 rounded-xl overflow-hidden cursor-crosshair">
+          <canvas id="canvas-reg"></canvas>
+        </div>
+
+        <!-- 5 大指標即時數據列 -->
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-xs text-slate-500">MAE (平均絕對誤差)</div>
+            <div id="m-mae" class="text-xl font-bold font-mono text-emerald-600 mt-0.5">0.00</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-xs text-slate-500">MSE (均方誤差)</div>
+            <div id="m-mse" class="text-xl font-bold font-mono text-amber-600 mt-0.5">0.00</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-xs text-slate-500">RMSE (均方根誤差)</div>
+            <div id="m-rmse" class="text-xl font-bold font-mono text-rose-600 mt-0.5">0.00</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-xs text-slate-500">R² (決定係數)</div>
+            <div id="m-r2" class="text-xl font-bold font-mono text-teal-600 mt-0.5">0.000</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 col-span-2 sm:col-span-1">
+            <div class="text-xs text-slate-500">Adjusted R²</div>
+            <div id="m-adjr2" class="text-xl font-bold font-mono text-slate-800 mt-0.5">0.000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 迴歸指標詳細說明卡片網格 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="reg-cards-grid">
+        <!-- 由 JS 動態填入 -->
+      </div>
+
+      <!-- 迴歸 Python 程式碼展示 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-slate-900">Python 程式碼展示 (迴歸模型評估)</h3>
+          <button onclick="copyCode('reg')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition">
+            複製程式碼
+          </button>
+        </div>
+        <div class="bg-slate-900 rounded-xl p-4 overflow-x-auto">
+          <pre class="font-mono text-xs sm:text-sm leading-relaxed text-slate-100"><code id="code-reg"></code></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+      分類與迴歸模型評估指標互動教學平台 · 繁體中文版
+    </div>
+  </footer>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    已複製程式碼到剪貼簿！
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 指標說明資料
+    // =========================================================================
+    const CLS_CARDS = [
+      {
+        title: '混淆矩陣 (Confusion Matrix)',
+        formula: '[[TN, FP], [FN, TP]]',
+        principle: '將所有樣本依照「真實類別」與「預測類別」交叉統計成 2x2 矩陣，是所有分類評估指標的共同基礎。',
+        how: '對角線上的 TP 與 TN 代表預測正確的樣本；非對角線上的 FP（誤報 / 型一錯誤）與 FN（漏報 / 型二錯誤）代表預測錯誤。',
+        pros: '完整揭露模型在哪一類容易出錯，資訊量最豐富。',
+        cons: '屬於矩陣而非單一純量數值，較難直接用於多模型自動排序比較。'
+      },
+      {
+        title: '準確率 (Accuracy)',
+        formula: 'Accuracy = (TP + TN) / (TP + TN + FP + FN)',
+        principle: '衡量全部樣本中，模型預測正確的整體比例。',
+        how: '將猜對的正負類數量相加，再除以總樣本數。',
+        pros: '最直觀易懂，在正負樣本分布均衡（約 1:1）時非常實用。',
+        cons: '在極度不平衡資料集會嚴重失真（例如 99% 正常、1% 詐欺時，全猜正常也有 99% 準確率）。'
+      },
+      {
+        title: '精確率 (Precision)',
+        formula: 'Precision = TP / (TP + FP)',
+        principle: '衡量模型「預測為正」的所有樣本中，真正屬於正類的比例（防誤報指標）。',
+        how: '關注預測結果的純度，當 FP（誤報）代價很高時必須極力拉高 Precision。',
+        pros: '適合垃圾郵件過濾（避免誤刪重要信件）、金融高風險名單審核、推薦系統。',
+        cons: '若模型變得非常保守只預測最有把握的少數樣本，可能會漏掉大量真正的正類（低 Recall）。'
+      },
+      {
+        title: '召回率 (Recall / Sensitivity)',
+        formula: 'Recall = TP / (TP + FN)',
+        principle: '衡量所有「實際為正」的樣本中，被模型成功找出的比例（防漏報指標）。',
+        how: '關注正類的涵蓋率，當 FN（漏報）代價極高時必須極力拉高 Recall。',
+        pros: '適合重大疾病篩檢（寧可多做複檢也不能漏診）、信用卡詐欺偵測、異常入侵警報。',
+        cons: '若為了抓到所有正類而放寬標準，會產生大量誤報（FP 上升、Precision 下降）。'
+      },
+      {
+        title: 'F1 分數 (F1-Score)',
+        formula: 'F1 = 2 × (Precision × Recall) / (Precision + Recall)',
+        principle: '精確率與召回率的「調和平均數」，用來同時兼顧誤報與漏報。',
+        how: '調和平均數會對極端低值給予較重懲罰，只有 Precision 與 Recall 同時高時，F1 才會高。',
+        pros: '在類別不平衡的資料集中，遠比 Accuracy 更具代表性且能提供單一比較分數。',
+        cons: '預設給予 Precision 與 Recall 相同權重，若業務上兩者重要性不同，應改用 Fβ-Score。'
+      },
+      {
+        title: 'ROC 曲線與 AUC / Log Loss',
+        formula: 'TPR = TP/(TP+FN),  FPR = FP/(FP+TN)\nLog Loss = -(1/n) Σ [y·log(p) + (1-y)·log(1-p)]',
+        principle: 'ROC 曲線描繪所有分類閾值下 TPR 與 FPR 的消長；AUC 為曲線下面積，越接近 1 代表排序區分能力越強。Log Loss 則評估預測「機率」的校準準確度。',
+        how: 'AUC = 0.5 等同隨機猜測；Log Loss 數值越低越好，且會對「高信心但猜錯」給予極重懲罰。',
+        pros: 'AUC 不受單一分類閾值影響，適合全面評估分類器的排序能力。',
+        cons: '當正類極度稀少時，ROC-AUC 可能過於樂觀，此時可搭配 PR 曲線輔助評估。'
+      }
+    ];
+
+    const REG_CARDS = [
+      {
+        title: 'MAE (平均絕對誤差)',
+        formula: 'MAE = (1/n) Σ |yᵢ - ŷᵢ|',
+        principle: '計算所有樣本「真實值與預測值差額的絕對值」之平均值。',
+        how: '直接衡量平均預測誤差的大小，誤差與懲罰呈線性關係。',
+        pros: '單位與原始資料完全相同、直觀好解釋，且對離群值（Outliers）相對穩健。',
+        cons: '在 0 點處不可微分，在梯度下降最佳化時不如 MSE 方便直接作為損失函數。'
+      },
+      {
+        title: 'MSE (均方誤差)',
+        formula: 'MSE = (1/n) Σ (yᵢ - ŷᵢ)²',
+        principle: '計算所有樣本誤差平方的平均值，是機器學習最常見的迴歸損失函數。',
+        how: '誤差先平方再平均，大誤差會被急遽放大。',
+        pros: '處處可微且為凸函數，數學性質極佳，能強制模型重視並消除大誤差。',
+        cons: '單位變成原始資料的「平方」，不夠直觀；對離群值極度敏感。'
+      },
+      {
+        title: 'RMSE (均方根誤差)',
+        formula: 'RMSE = √( (1/n) Σ (yᵢ - ŷᵢ)² )',
+        principle: '將 MSE 開根號，使誤差指標回歸與原始目標變數相同的單位。',
+        how: '先對誤差平方取平均再計算平方根。',
+        pros: '兼具 MSE 對大誤差敏感的特性，同時保有與原始資料相同的單位，便於業務溝通。',
+        cons: '同樣容易被少數極端的離群值拉高，解讀時需留意資料是否含異常值。'
+      },
+      {
+        title: 'R² (決定係數) 與 Adjusted R²',
+        formula: 'R² = 1 - (SS_res / SS_tot)\nAdj R² = 1 - [(1 - R²)(n - 1) / (n - p - 1)]',
+        principle: 'R² 衡量模型相比「直接猜平均值」解釋了多少比例的資料變異。越接近 1 代表擬合越好。',
+        how: '一般 R² 只要增加特徵數 p 就不會下降（容易虛高）；Adjusted R² 會加入特徵數量的懲罰項，只有真正有貢獻的新特徵才能讓它上升。',
+        pros: '無單位限制（標準化百分比概念），非常適合用於跨模型與跨資料集的解釋力比較。',
+        cons: '在非線性模型中 R² 可能出現負值；多元迴歸務必優先檢視 Adjusted R²。'
+      }
+    ];
+
+    const CODE_CLS = `from sklearn.metrics import (
+    confusion_matrix, accuracy_score, precision_score,
+    recall_score, f1_score, roc_auc_score, log_loss
+)
+
+# 1. 真實標籤、預測標籤與預測機率 (類別 1 的機率)
+y_true = [0, 1, 1, 0, 1, 0, 1, 0]
+y_pred = [0, 1, 0, 0, 1, 1, 1, 0]
+y_prob = [0.12, 0.91, 0.42, 0.18, 0.85, 0.63, 0.78, 0.25]
+
+# 2. 輸出各項分類評估指標
+print("混淆矩陣:\\n", confusion_matrix(y_true, y_pred))
+print(f"Accuracy : {accuracy_score(y_true, y_pred):.3f}")
+print(f"Precision: {precision_score(y_true, y_pred):.3f}")
+print(f"Recall   : {recall_score(y_true, y_pred):.3f}")
+print(f"F1-Score : {f1_score(y_true, y_pred):.3f}")
+print(f"ROC-AUC  : {roc_auc_score(y_true, y_prob):.3f}")
+print(f"Log Loss : {log_loss(y_true, y_prob):.3f}")`;
+
+    const CODE_REG = `from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+import numpy as np
+
+# 1. 真實數值與模型預測值
+y_true = np.array([3.0, 4.5, 5.1, 6.8, 8.0, 9.2])
+y_pred = np.array([2.8, 4.8, 4.9, 6.2, 8.5, 9.0])
+
+n = len(y_true)  # 樣本數
+p = 2            # 模型使用的特徵數量
+
+# 2. 計算五大迴歸指標
+mae = mean_absolute_error(y_true, y_pred)
+mse = mean_squared_error(y_true, y_pred)
+rmse = np.sqrt(mse)
+r2 = r2_score(y_true, y_pred)
+adj_r2 = 1 - (1 - r2) * (n - 1) / (n - p - 1)
+
+print(f"MAE        : {mae:.3f}")
+print(f"MSE        : {mse:.3f}")
+print(f"RMSE       : {rmse:.3f}")
+print(f"R²         : {r2:.3f}")
+print(f"Adjusted R²: {adj_r2:.3f}")`;
+
+    // =========================================================================
+    // 2. 狀態與初始化
+    // =========================================================================
+    let regPoints = [
+      { x: 1.0, y: 1.8 }, { x: 2.0, y: 2.9 }, { x: 3.1, y: 3.6 },
+      { x: 4.0, y: 4.9 }, { x: 5.2, y: 5.4 }, { x: 6.3, y: 6.8 },
+      { x: 7.5, y: 7.6 }, { x: 8.6, y: 8.7 }
+    ];
+
+    function highlightPython(code) {
+      return code
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/(#.*)/g, '<span class="tok-com">$1</span>')
+        .replace(/('.*?'|".*?")/g, '<span class="tok-str">$1</span>')
+        .replace(/\b(from|import|print|return|as)\b/g, '<span class="tok-kw">$1</span>');
+    }
+
+    function renderCards(containerId, items, theme) {
+      const accent = theme === 'cls' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      document.getElementById(containerId).innerHTML = items.map(c => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col gap-3">
+          <h4 class="text-base font-bold text-slate-900">${c.title}</h4>
+          <div class="font-mono text-xs p-2.5 rounded-lg border whitespace-pre-wrap ${accent}">${c.formula}</div>
+          <div class="text-xs sm:text-sm text-slate-600 space-y-1.5 leading-relaxed">
+            <p><strong class="text-slate-800">核心原理：</strong>${c.principle}</p>
+            <p><strong class="text-slate-800">運作方式：</strong>${c.how}</p>
+            <p><strong class="text-emerald-700">優點：</strong>${c.pros}</p>
+            <p><strong class="text-rose-700">缺點：</strong>${c.cons}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      const isCls = tab === 'cls';
+      document.getElementById('panel-cls').classList.toggle('hidden', !isCls);
+      document.getElementById('panel-reg').classList.toggle('hidden', isCls);
+
+      const btnCls = document.getElementById('tab-btn-cls');
+      const btnReg = document.getElementById('tab-btn-reg');
+      if (isCls) {
+        btnCls.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm';
+        btnReg.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900';
+        setTimeout(() => drawROC(), 20);
+      } else {
+        btnReg.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+        btnCls.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900';
+        setTimeout(() => updateReg(), 20);
+      }
+    }
+
+    // =========================================================================
+    // 3. 分類模擬器 A：混淆矩陣
+    // =========================================================================
+    function applyPreset(type) {
+      if (type === 'balanced') {
+        setCMValues(42, 8, 10, 40);
+      } else if (type === 'imbalanced') {
+        setCMValues(0, 10, 0, 990);
+      } else if (type === 'good_recall') {
+        setCMValues(49, 1, 28, 22);
+      }
+      updateCM();
+    }
+
+    function setCMValues(tp, fn, fp, tn) {
+      document.getElementById('slider-tp').value = tp;
+      document.getElementById('slider-fn').value = fn;
+      document.getElementById('slider-fp').value = fp;
+      document.getElementById('slider-tn').value = tn;
+    }
+
+    function updateCM() {
+      const tp = parseInt(document.getElementById('slider-tp').value, 10);
+      const fn = parseInt(document.getElementById('slider-fn').value, 10);
+      const fp = parseInt(document.getElementById('slider-fp').value, 10);
+      const tn = parseInt(document.getElementById('slider-tn').value, 10);
+      const total = tp + fn + fp + tn || 1;
+
+      document.getElementById('val-tp').textContent = tp;
+      document.getElementById('val-fn').textContent = fn;
+      document.getElementById('val-fp').textContent = fp;
+      document.getElementById('val-tn').textContent = tn;
+      document.getElementById('disp-tp').textContent = tp;
+      document.getElementById('disp-fn').textContent = fn;
+      document.getElementById('disp-fp').textContent = fp;
+      document.getElementById('disp-tn').textContent = tn;
+      document.getElementById('cm-total').textContent = total;
+
+      // 熱力圖背景深度
+      const ratio = v => Math.min(0.45, 0.06 + (v / total) * 0.65);
+      document.getElementById('cell-tp').style.backgroundColor = `rgba(79,70,229,${ratio(tp)})`;
+      document.getElementById('cell-tn').style.backgroundColor = `rgba(79,70,229,${ratio(tn)})`;
+      document.getElementById('cell-fn').style.backgroundColor = `rgba(244,63,94,${ratio(fn)})`;
+      document.getElementById('cell-fp').style.backgroundColor = `rgba(245,158,11,${ratio(fp)})`;
+
+      const acc = (tp + tn) / total;
+      const prec = (tp + fp) === 0 ? 0 : tp / (tp + fp);
+      const rec = (tp + fn) === 0 ? 0 : tp / (tp + fn);
+      const f1 = (prec + rec) === 0 ? 0 : (2 * prec * rec) / (prec + rec);
+
+      document.getElementById('metric-acc').textContent = `${(acc * 100).toFixed(1)}%`;
+      document.getElementById('metric-prec').textContent = `${(prec * 100).toFixed(1)}%`;
+      document.getElementById('metric-rec').textContent = `${(rec * 100).toFixed(1)}%`;
+      document.getElementById('metric-f1').textContent = `${(f1 * 100).toFixed(1)}%`;
+
+      document.getElementById('bar-acc').style.width = `${acc * 100}%`;
+      document.getElementById('bar-prec').style.width = `${prec * 100}%`;
+      document.getElementById('bar-rec').style.width = `${rec * 100}%`;
+      document.getElementById('bar-f1').style.width = `${f1 * 100}%`;
+
+      const insight = document.getElementById('cm-insight');
+      if (acc > 0.9 && f1 < 0.2) {
+        insight.textContent = '⚠️ 經典「準確率陷阱」！雖然 Accuracy 高達 90% 以上，但模型幾乎沒抓到任何正類（F1 極低）。不平衡資料集務必看 F1 或 AUC！';
+      } else if (rec > 0.9 && prec < 0.7) {
+        insight.textContent = '🔎 高召回率模式：幾乎沒有漏報（FN 極低），但伴隨較多誤報（FP 偏高），適合醫療篩檢或詐欺預警。';
+      } else {
+        insight.textContent = '目前各項指標相對平衡，可試著點擊上方預設按鈕體驗不同業務情境下的指標差異。';
+      }
+    }
+
+    // =========================================================================
+    // 4. 分類模擬器 B：ROC 曲線
+    // =========================================================================
+    function drawROC() {
+      const canvas = document.getElementById('canvas-roc');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width, h = rect.height;
+      const pad = 44;
+      const gw = w - pad * 2, gh = h - pad * 2;
+      const th = parseFloat(document.getElementById('roc-th-slider').value);
+      document.getElementById('roc-th-val').textContent = th.toFixed(2);
+
+      // 以平滑冪函數模擬 AUC ≈ 0.91 的 ROC 曲線
+      const tprAtFpr = f => Math.pow(f, 0.12);
+      const curFpr = Math.max(0, Math.min(1, Math.pow(1 - th, 2.2)));
+      const curTpr = curFpr === 0 ? 0 : tprAtFpr(curFpr);
+      const logLoss = 0.28 + Math.abs(th - 0.5) * 0.45;
+
+      document.getElementById('roc-fpr').textContent = curFpr.toFixed(2);
+      document.getElementById('roc-tpr').textContent = curTpr.toFixed(2);
+      document.getElementById('roc-logloss').textContent = logLoss.toFixed(2);
+
+      // 網格
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+        const x = pad + v * gw;
+        const y = pad + (1 - v) * gh;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '10px JetBrains Mono';
+        ctx.fillText(v.toFixed(2), 6, y + 3);
+        ctx.fillText(v.toFixed(2), x - 12, h - pad + 16);
+      });
+
+      // 軸標籤
+      ctx.fillStyle = '#334155'; ctx.font = 'bold 11px Noto Sans TC';
+      ctx.fillText('FPR (偽陽性率)', w / 2 - 42, h - 8);
+      ctx.fillText('TPR', 8, pad - 10);
+
+      // 隨機猜測對角虛線
+      ctx.save();
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad, pad); ctx.stroke();
+      ctx.restore();
+
+      // AUC 填色區域
+      ctx.fillStyle = 'rgba(79, 70, 229, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(pad, h - pad);
+      for (let i = 0; i <= 100; i++) {
+        const f = i / 100;
+        ctx.lineTo(pad + f * gw, pad + (1 - tprAtFpr(f)) * gh);
+      }
+      ctx.lineTo(w - pad, h - pad);
+      ctx.closePath();
+      ctx.fill();
+
+      // ROC 曲線
+      ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const f = i / 100;
+        const px = pad + f * gw;
+        const py = pad + (1 - tprAtFpr(f)) * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 目前閾值操作點
+      const ox = pad + curFpr * gw;
+      const oy = pad + (1 - curTpr) * gh;
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // =========================================================================
+    // 5. 迴歸模擬器：互動殘差圖
+    // =========================================================================
+    function addOutlier() {
+      regPoints.push({ x: 8.8, y: 1.4 });
+      updateReg();
+    }
+
+    function resetRegPoints() {
+      regPoints = [
+        { x: 1.0, y: 1.8 }, { x: 2.0, y: 2.9 }, { x: 3.1, y: 3.6 },
+        { x: 4.0, y: 4.9 }, { x: 5.2, y: 5.4 }, { x: 6.3, y: 6.8 },
+        { x: 7.5, y: 7.6 }, { x: 8.6, y: 8.7 }
+      ];
+      updateReg();
+    }
+
+    function updateReg() {
+      const p = parseInt(document.getElementById('reg-p-slider').value, 10);
+      document.getElementById('reg-p-val').textContent = p;
+
+      const canvas = document.getElementById('canvas-reg');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width, h = rect.height;
+      const pad = 38;
+      const gw = w - pad * 2, gh = h - pad * 2;
+
+      // 網格
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = pad + (i / 5) * gh;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+      }
+
+      const n = regPoints.length;
+      if (n >= 2) {
+        const mx = regPoints.reduce((s, pt) => s + pt.x, 0) / n;
+        const my = regPoints.reduce((s, pt) => s + pt.y, 0) / n;
+        const num = regPoints.reduce((s, pt) => s + (pt.x - mx) * (pt.y - my), 0);
+        const den = regPoints.reduce((s, pt) => s + (pt.x - mx) ** 2, 0) || 1e-6;
+        const slope = num / den;
+        const intercept = my - slope * mx;
+
+        let absSum = 0, sqSum = 0, ssTot = 0;
+        regPoints.forEach(pt => {
+          const pred = slope * pt.x + intercept;
+          const err = pt.y - pred;
+          absSum += Math.abs(err);
+          sqSum += err * err;
+          ssTot += (pt.y - my) ** 2;
+
+          // 畫殘差垂直虛線
+          const px = pad + (pt.x / 10) * gw;
+          const py = pad + (1 - pt.y / 10) * gh;
+          const pyPred = pad + (1 - pred / 10) * gh;
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = Math.abs(err) > 2 ? '#f43f5e' : '#94a3b8';
+          ctx.lineWidth = Math.abs(err) > 2 ? 2 : 1.4;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, pyPred); ctx.stroke();
+          ctx.restore();
+        });
+
+        // 畫迴歸直線
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pad, pad + (1 - intercept / 10) * gh);
+        ctx.lineTo(w - pad, pad + (1 - (slope * 10 + intercept) / 10) * gh);
+        ctx.stroke();
+
+        const mae = absSum / n;
+        const mse = sqSum / n;
+        const rmse = Math.sqrt(mse);
+        const r2 = ssTot === 0 ? 1 : 1 - sqSum / ssTot;
+        const adjR2 = n > p + 1 ? 1 - ((1 - r2) * (n - 1)) / (n - p - 1) : r2 - 0.15;
+
+        document.getElementById('m-mae').textContent = mae.toFixed(2);
+        document.getElementById('m-mse').textContent = mse.toFixed(2);
+        document.getElementById('m-rmse').textContent = rmse.toFixed(2);
+        document.getElementById('m-r2').textContent = r2.toFixed(3);
+        document.getElementById('m-adjr2').textContent = adjR2.toFixed(3);
+      }
+
+      // 畫資料點
+      regPoints.forEach(pt => {
+        const px = pad + (pt.x / 10) * gw;
+        const py = pad + (1 - pt.y / 10) * gh;
+        ctx.fillStyle = '#0d9488';
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+    }
+
+    function copyCode(which) {
+      const txt = which === 'cls' ? CODE_CLS : CODE_REG;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const toast = document.getElementById('toast');
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 1800);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCards('cls-cards-grid', CLS_CARDS, 'cls');
+      renderCards('reg-cards-grid', REG_CARDS, 'reg');
+      document.getElementById('code-cls').innerHTML = highlightPython(CODE_CLS);
+      document.getElementById('code-reg').innerHTML = highlightPython(CODE_REG);
+
+      document.getElementById('canvas-reg').addEventListener('click', e => {
+        const rect = e.target.getBoundingClientRect();
+        const pad = 38;
+        const dx = Math.max(0.2, Math.min(9.8, ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 10));
+        const dy = Math.max(0.2, Math.min(9.8, (1 - (e.clientY - rect.top - pad) / (rect.height - pad * 2)) * 10));
+        regPoints.push({ x: dx, y: dy });
+        updateReg();
+      });
+
+      window.addEventListener('resize', () => {
+        if (!document.getElementById('panel-cls').classList.contains('hidden')) drawROC();
+        else updateReg();
+      });
+
+      updateCM();
+      drawROC();
+    });
+  </script>
+</body>
+</html>

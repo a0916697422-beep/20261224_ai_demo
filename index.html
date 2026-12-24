@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="搜尋與瀏覽學習文章、模型教學及互動教材。">
+  <title>學習資料庫 · 文章檢索</title>
+  <style>
+    :root { color-scheme: light; --ink: #20332e; --muted: #697970; --accent: #246d50; --line: #dce5dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f8f2; color: var(--ink); font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #c17b30; outline-offset: 5px; }
+    [hidden] { display: none !important; }
+    .shell { width: min(1040px, calc(100% - 64px)); margin: 0 auto; }
+    .site-header { border-bottom: 1px solid var(--line); }
+    .header-inner { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; letter-spacing: .06em; }
+    .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--ink); color: #fff; }
+    .header-note { color: var(--muted); font-size: 13px; }
+    main { padding-top: 70px; padding-bottom: 56px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .15em; }
+    .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); font-weight: 700; letter-spacing: -.04em; line-height: 1.35; }
+    .intro { margin: 16px 0 32px; color: var(--muted); font-size: 16px; line-height: 1.8; }
+    .search-label { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+    .search-box { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 0 20px; background: #fff; border: 1px solid #bbcdbd; border-radius: 12px; box-shadow: 0 4px 14px #20332e04; }
+    .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #246d5014; }
+    .search-icon { flex-shrink: 0; color: var(--accent); }
+    #keyword { width: 100%; min-width: 0; height: 64px; padding: 0; color: var(--ink); background: transparent; border: 0; outline: none; font-size: 16px; }
+    #keyword::placeholder { color: #8c978f; }
+    #keyword::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .clear-button { flex-shrink: 0; padding: 7px 10px; color: var(--muted); background: #f1f5ef; border: 0; border-radius: 6px; font-size: 13px; }
+    .search-hint { margin: 11px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .results { margin-top: 43px; }
+    .results-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    #result-count { margin: 0; color: var(--muted); font-size: 13px; }
+    .file-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .file-link { display: flex; align-items: center; gap: 20px; padding: 25px 24px; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s, background .15s; }
+    .file-link:hover { border-color: #90af98; background: #fcfefb; }
+    .file-icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 54px; color: var(--accent); background: #edf4ec; border-radius: 9px; }
+    .file-details { flex: 1; min-width: 0; }
+    .file-title { display: block; margin-bottom: 8px; overflow-wrap: anywhere; font-size: 17px; font-weight: 650; line-height: 1.6; }
+    .file-path { display: block; color: var(--muted); font-family: "Cascadia Code", Consolas, "Microsoft JhengHei", monospace; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+    .content-preview { display: block; margin-top: 12px; color: #53665a; font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+    .content-preview mark { padding: 1px 2px; color: #20332e; background: #f9e6a6; border-radius: 2px; }
+    .file-meta { display: flex; flex-shrink: 0; align-items: center; gap: 19px; }
+    .file-type { padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+    .open-icon { color: var(--accent); }
+    .empty-state { padding: 52px 24px; text-align: center; background: #fff; border: 1px dashed #bbcdbd; border-radius: 12px; }
+    .empty-state h3 { margin: 0 0 12px; font-size: 19px; }
+    .empty-state p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .empty-state button { margin-top: 20px; padding: 10px 17px; background: var(--accent); color: #fff; border: 0; border-radius: 7px; }
+    footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 34px; padding-top: 21px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 600px) {
+      .shell { width: calc(100% - 36px); }
+      .header-inner { min-height: 72px; }
+      .header-note { display: none; }
+      main { padding-top: 42px; }
+      .intro { font-size: 14px; }
+      .search-box { padding: 0 14px; gap: 10px; }
+      #keyword { font-size: 14px; }
+      .file-link { align-items: flex-start; gap: 13px; padding: 20px 16px; }
+      .file-icon { width: 36px; height: 42px; }
+      .file-title { font-size: 15px; }
+      .file-type { display: none; }
+      .file-meta { margin-top: 9px; }
+      .results { margin-top: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14"/></svg></span>
+        學習資料庫
+      </div>
+      <span class="header-note">互動教材・文章收藏</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <p class="eyebrow">LEARNING LIBRARY</p>
+    <h1>探索你的學習文章</h1>
+    <p class="intro">從一個關鍵字開始，找到需要的知識與互動教材。</p>
+
+    <form role="search" id="search-form">
+      <label class="search-label" for="keyword">搜尋文章</label>
+      <div class="search-box">
+        <svg class="search-icon" aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="keyword" type="search" placeholder="搜尋文章標題、檔名或內文…" autocomplete="off" aria-controls="file-list" aria-describedby="search-hint">
+        <button id="clear-search" class="clear-button" type="button" hidden>清除</button>
+      </div>
+      <p class="search-hint" id="search-hint">搜尋標題、檔名及教材內文；多個關鍵字請以空格分隔。</p>
+    </form>
+
+    <section class="results" aria-labelledby="results-heading">
+      <div class="results-header">
+        <h2 id="results-heading">所有文章</h2>
+        <p id="result-count" role="status" aria-live="polite" aria-atomic="true">載入文章列表…</p>
+      </div>
+      <ul id="file-list" class="file-list"></ul>
+      <div id="empty-state" class="empty-state" hidden>
+        <h3 id="empty-title">找不到符合的文章</h3>
+        <p id="empty-description">試試其他關鍵字，或減少搜尋條件。</p>
+        <button id="reset-search" type="button">清除搜尋</button>
+      </div>
+      <noscript><p>請啟用 JavaScript 以使用文章列表與關鍵字搜尋，也可直接開啟 html 資料夾中的檔案。</p></noscript>
+    </section>
+
+    <footer>
+      <span>持續探索，讓每一次學習都有收穫。</span>
+      <span>點選檔名，於新分頁開啟 ↗</span>
+    </footer>
+  </main>
+
+  <!-- 執行 node scripts/update-index.mjs 可同步 html 資料夾的檔案與搜尋索引。 -->
+  <script id="file-data" type="application/json">[{"name":"監督式學習_分類模型互動教學.html","path":"html/監督式學習_分類模型互動教學.html","title":"分類｜監督式學習模型實驗室","type":"HTML","content":"\u003c!DOCTYPE html> 分類｜監督式學習模型實驗室 C 監督式學習模型實驗室 分類篇 · 機器學習互動講義 原理 實驗 程式 比較 選擇學習模型 建議學習方式 先觀察資料，再調整模型。 修改參數、比較訓練與測試表現，最後再閱讀 Python 程式。 SUPERVISED LEARNING / CLASSIFICATION 分類模型 預測某筆資料屬於哪個類別。探索機率、距離、規則、集成與最大間隔，親手比較不同模型的決策邊界。 輸入特徵 → 預測類別 輸入 X：特徵（Feature） 例如交易金額、時間、行為特徵。圖中用兩個數值特徵 X₁、X₂ 表示每筆資料。 輸出 y：類別（Label） 例如正常或可疑、合格或不合格。分類通常以 Accuracy、Precision、Recall、F1 等指標評估。 動手實驗 參數改變時，以瀏覽器重新訓練教學模型 資料分布與決策區域 類別 0 類別 1 測試資料 淡色區域：模型預測的類別 點擊圖中任意位置，查看新資料的預測結果。 實驗設定 資料型態 近似線性分隔 環狀非線性 XOR 交錯分布 雜訊程度 20 低 高 重新抽樣 重設 觀察重點 圖中實心點為訓練集、空心菱形為測試集。調整模型時保留同一資料分割。 輸入預測位置 預測 圖中使用合成資料及簡化的瀏覽器教學實作，不是直接執行 Scikit-learn。比較同一份測試集能了解模型表現，但不應以此反覆選參數後當作最終評估；實務應使用驗證集或交叉驗證，最後保留獨立測試集。 優缺點與應用場景 ✓ 優點 ! 限制 適用情境 Python 程式碼展示 Scikit-learn · 可複製到 Colab 或 Jupyter 下列完整範例隨模型參數與資料型態更新。流程：建立資料 → 切分 → 建立模型（必要時以 Pipeline 前處理）→ 訓練 → 評估 → 新資料預測。 Python 複製程式碼 程式使用 NumPy、Scikit-learn；若本機未安裝，可執行 pip install numpy scikit-learn 。資料生成與網頁抽樣實作不同，因此數值不必完全一致。 觀念檢查 選擇最合適的答案 模型比較速查表 點擊模型名稱回到該模型實驗 模型 核心方式 前處理建議 常見關鍵參數 如何選擇模型？ 先建立簡單基準 羅吉斯迴歸適合可解釋的機率分類；決策樹適合探索具體規則。 關係非線性？比較三種方法 可比較隨機森林、KNN 與 RBF SVM，依資料量、特徵尺度及計算成本選擇。 重視什麼錯誤？ 正常交易誤判與詐欺漏判的代價不同；類別不平衡時，不能只看準確率。 用驗證資料選擇模型 切分訓練／驗證／測試，或在訓練集交叉驗證；不要利用測試集反覆調參。 監督式學習 · 分類模型互動教材｜教學模擬資料，不依賴外部服務 id logistic name 羅吉斯迴歸 en Logistic Regression tag 機率分類・線性邊界 lead 先把特徵組合成一個分數，再把分數轉成 0 到 1 的機率。 principle 它雖然叫「迴歸」，卻是分類模型。先以權重計算 z，透過 Sigmoid 得到正類機率；當機率達到分類門檻時判為正類。原始特徵下，決策邊界是一條直線（高維時是超平面）。 formula z = w₁x₁ + w₂x₂ + b p = 1 / (1 + e⁻ᶻ) steps 計算分數 將各特徵乘上權重並加上截距，得到 z。 學習權重 最小化對數損失，通常搭配正則化調整權重。 做出判斷 例如 p ≥ 0.5 判成正類；門檻可依任務風險調整。 pros 訓練快、容易解釋權重與方向 可直接輸出類別機率 適合作為分類基準模型 cons 原始特徵難以描述複雜非線性邊界 容易受共線性或極端資料影響 機率不一定已良好校準 use 以交易特徵預測是否可疑、以客戶特徵預測是否流失。 tip 切換成環狀資料，觀察直線邊界為何難以分開兩群；再調整 C，觀察正則化。 params C C（反向正則化強度） spec C 越小，正則化通常越強；本實驗以簡化梯度下降學習二元羅吉斯模型。 py LogisticRegression(C={C}, max_iter=1000) imports from sklearn.linear_model import LogisticRegression scale quiz 為什麼羅吉斯迴歸能用於分類？ 直接預測連續值 將分數轉為類別機率 建立多棵樹 關鍵是 Sigmoid 與分類門檻（多類別可使用相應延伸）。 tree 決策樹 Decision Tree 規則分類・階層切割 像做一連串的是非題，把資料依特徵門檻分流，直到葉節點。 分類樹在每個節點尋找能讓子群更純的分割條件（例如使用 Gini 不純度）。沿著分支往下，直到停止條件成立；葉節點通常以多數類別作為預測。 Gini = 1 − Σ pₖ² 選擇不純度下降最大的切割 選切割點 試算多個特徵及其門檻，找出加權不純度下降最多者。 遞迴分流 將資料分到左右子節點，再重複尋找切割。 輸出類別 新資料沿著規則抵達葉節點，預測其中最常見的類別。 規則直觀，可畫出樹結構 不必標準化特徵 能捕捉非線性及特徵互動 深樹容易過擬合 資料小幅變動可能改變整棵樹 以軸向切割為主，斜邊界可能需要許多節點 貸款申請初步分類、設備故障規則探索。 逐步增加最大深度，觀察矩形區域如何變細，以及測試集表現是否開始下降。 depth 最大深度 max_depth 深度越大，切割越多；此處以 Gini 與軸向分割演示。 DecisionTreeClassifier(max_depth={depth}, random_state=42) from sklearn.tree import DecisionTreeClassifier 樹深度過大最容易發生什麼？ 欠擬合 過擬合 強制資料標準化 過多切割可能連雜訊都記住，造成泛化表現下降。 forest 隨機森林 Random Forest 集成分類・多數決 訓練許多略有不同的決策樹，讓整體投票比單棵樹更穩定。 對訓練資料反覆進行有放回抽樣（bootstrap），每棵樹的節點亦使用隨機的特徵子集尋找切割。多棵樹的類別機率平均後決定類別，是 Bagging 的典型應用。 p(y=k | x) = (1 / T) Σ pₜ(y=k | x) 抽樣 由訓練集有放回抽取資料，形成各樹訓練集。 訓練多棵樹 每個節點從隨機特徵子集中找最佳分割。 彙整結果 將各樹的類別機率平均，選擇最高機率的類別（可直覺理解為投票）。 通常比單棵樹穩定，降低變異 能處理非線性、通常不必縮放 可估計特徵重要性 較耗記憶體與運算 整體不易解釋為一條規則 樹的數量、深度與資料品質仍會影響表現 商品退貨預測、製造品質分類、客戶流失風險。 將樹數從 1 增加到 30，觀察邊界和測試表現；森林不是越多樹就必然越準。 trees 樹的數量 n_estimators 每棵樹最大深度 以固定亂數種子進行 bootstrap 與節點特徵抽樣；平均各葉節點機率。 RandomForestClassifier(n_estimators={trees}, max_depth={depth}, random_state=42) from sklearn.ensemble import RandomForestClassifier 森林中的「隨機」主要來自？ 隨便猜測類別 資料有放回抽樣與節點特徵抽樣 隨機丟掉答案 不同樹的多樣性有助降低集成模型的變異。 knn K 最近鄰 K-Nearest Neighbors 距離分類・鄰居投票 新資料靠近哪些歷史案例，就參考這些鄰居的類別。 KNN 幾乎不需要傳統訓練過程，只需保留訓練資料。預測時以距離（例如歐氏距離）找出 K 個最近鄰，再依多數決或距離加權分類。 d(a,b) = √Σ(aⱼ − bⱼ)² ŷ = mode(y₁ … yₖ) 計算距離 對新資料與每一筆訓練資料計算距離。 找 K 個鄰居 排序距離，選出最近的 K 筆。 多數決 比較鄰居類別數量；此頁使用等權重。 容易理解、可捕捉局部非線性 無複雜參數訓練流程 可用於多類別與迴歸 預測隨資料量變大而耗時 距離受尺度、無關特徵與高維資料影響 K 太小容易受雜訊影響，太大可能欠擬合 相似商品或案例分類、簡易模式辨識。 點擊散點圖查看新樣本的鄰居；調整 K，注意分類邊界平滑程度。 k 鄰居數 K 圖中兩特徵共用同一尺度；示範程式仍使用 StandardScaler。 KNeighborsClassifier(n_neighbors={k}) from sklearn.neighbors import KNeighborsClassifier 兩個特徵單位差異極大時，KNN 通常應先做什麼？ 特徵縮放 增加類別 使用越小的 K 越好 距離容易被數值範圍較大的特徵主導。 svm 支援向量機 Support Vector Machine 最大間隔・核函數 尋找能把類別分開、且兩側間隔盡可能大的決策邊界。 SVM 在分離資料時兼顧間隔寬度與分類錯誤。靠近邊界而影響解的訓練樣本稱為支援向量。使用 RBF 核函數可建立非線性邊界，不必顯式展開高維特徵。 min ½‖w‖² + C Σ ξᵢ RBF: K(a,b) = exp(−γ‖a−b‖²) 指定相似度 選線性核或 RBF 核，衡量特徵關係。 最佳化邊界 兼顧最大間隔與違反間隔的懲罰，找出支援向量。 判斷區域 由帶符號的決策分數判斷新資料屬於哪一側。 可處理線性及非線性邊界 在適當尺度的中小型資料常有良好表現 只需部分訓練樣本形成決策函數 大資料訓練可能昂貴 對 C、γ、特徵尺度敏感 決策分數不等於機率；非線性模型難解釋 文字分類、小型高維分類、異常模式辨識。 切換環狀資料，調整 γ 觀察 RBF 影響範圍；C 太高或 γ 太大可能過擬合。 C（錯誤懲罰） gamma γ（RBF 核係數） 本頁採簡化 SMO 最佳化 RBF SVM，實線區域依決策分數正負劃分。 SVC(C={C}, kernel=\"rbf\", gamma={gamma}) from sklearn.svm import SVC RBF 核的 γ 過大時可能出現？ 局部邊界過於曲折 所有樣本變同一類必然成立 一定降低訓練準確率 γ 越大，單筆樣本的相似度影響範圍通常越局部，可能導致過擬合。 LR DT RF KNN SVM use strict \u0026 \u003c > \" — --accent --dark scenario noise circle xor linear curve outlier 機率 決策分數 lasso ridge svr 正類鄰居比例 葉節點正類比例 平均正類比例 訓練準確率 % 測試準確率 測試 F1（正類） 訓練 MAE 測試 MAE 測試 R² metrics sampleInfo 訓練 · 測試 | 混淆矩陣 TP · TN · FP · FN coeff hidden 標準化特徵係數（不含截距） x ^ \u003cdiv class=\"barfill\" style=\"left: %;width: %;background: #db6c37 \"> 2d plot #ffffff rgba(219,108,55,.19) rgba(8,122,162,.15) #b2c4d03a rgba(94,85,192,.14) #087aa2 #5a6f86 #fff9 #233c4e99 aa #fff #8aa0b2 #576b7b 11px system-ui center top 12px system-ui 特徵 X₁ 特徵 X right middle 特徵 X₂ 目標值 y 類別 1（橘色） 類別 0（藍色） 新資料 ( , ) → ， 新資料 X = → 預測 ŷ = ｜已標示 個最近鄰 probe 點擊圖中任意位置，查看新資料的預測結果。 click probeX probeY predictBtn 請輸入 −3 至 3 之間的有效數值。 import numpy as np from sklearn.model_selection import train_test_split from sklearn.preprocessing import StandardScaler from sklearn.pipeline import make_pipeline from sklearn.preprocessing import PolynomialFeatures from sklearn.metrics import accuracy_score, f1_score, confusion_matrix from sklearn.metrics import mean_absolute_error, r2_score X = rng.uniform(-2.9, 2.9, size=(150, 2)) x1, x2 = X[:, 0], X[:, 1] score = 2.05 - x1**2 - x2**2 score = x1 * x2 score = 0.85*x1 + 0.65*x2 - 0.1 noise = y = (score + rng.normal(0, 1.7*noise, 150) >= 0).astype(int) flip = rng.random(150) \u003c noise*0.14 y[flip] = 1 - y[flip] X = rng.uniform(-2.9, 2.9, size=(150, 1)) x = X[:, 0] y = 0.75*x + 0.35 y = 0.55*x**2 - 0.65*x - 0.8 y = 1.45*np.sin(1.5*x) + 0.25*x y += rng.normal(0, 0.12 + noise*1.3, 150) mask = rng.random(150) \u003c 0.12 y[mask] += rng.choice([-2.8, 2.8], size=mask.sum()) model = make_pipeline( PolynomialFeatures(degree= , include_bias=False), StandardScaler(), ) model = print(\"Train accuracy:\", accuracy_score(y_train, model.predict(X_train))) print(\"Test accuracy:\", accuracy_score(y_test, y_pred)) print(\"F1 score:\", f1_score(y_test, y_pred, zero_division=0)) print(\"Confusion matrix:\", confusion_matrix(y_test, y_pred, labels=[0, 1])) print(\"Train MAE:\", mean_absolute_error(y_train, model.predict(X_train))) print(\"Test MAE:\", mean_absolute_error(y_test, y_pred)) print(\"Test R2:\", r2_score(y_test, y_pred)) [[1.0, 0.6]] [[1.0]] # ｜合成資料範例 # 1. 生成合成資料 rng = np.random.default_rng( # 2. 先切分；避免測試集資訊洩漏 X_train, X_test, y_train, y_test = train_test_split( X, y, test_size=38, random_state= ) # 3. 建立模型 ；Pipeline 於 fit 時只用訓練集學習轉換 # 4. 訓練與評估 model.fit(X_train, y_train) y_pred = model.predict(X_test) # 5. 預測新資料 new_X = np.array( ) print(\"Prediction:\", model.predict(new_X)) print(\"Positive probability:\", model.predict_proba(new_X)[:, 1]) print(\"Decision score:\", model.decision_function(new_X)) codeText codeHelp Pipeline 的目的：先切分資料，再僅使用訓練集學習特徵縮放 與多項式特徵轉換 ，避免資料洩漏。 樹模型依特徵門檻分割，通常不需要 StandardScaler；仍須先切分訓練與測試資料。 question feedback opts \u003cbutton class=\"opt\" data-i=\" . opt wrong 答對了！ 再想想： \u003clabel for=\"param- \u003coutput id=\"value- \u003cinput id=\"param- \" type=\"range\" min=\" \" max=\" \" step=\" \" value=\" param- value- modelName modelEn modelTag usecase 步驟 nav sel aria-pressed legendExtra 深色外圈：支援向量 淡紫帶：±ε 容忍區間 點擊圖表後：虛線連接最近鄰 overview smooth \u003cbutton data-id=\" comparison \u003cbutton class=\"btn compare-btn\" data-id=\" 建議標準化 通常不需縮放 、 .compare-btn noiseVal regen reset 20 copy textarea fixed Copy unavailable 已複製 已選取，請按 Ctrl+C 複製程式碼 heroPlot #ffffff28 #8ee5f015 #ffd8ae15 #efffff #91e1f9 #ffbb8e #d8e0ff #fed098 resize"},{"name":"監督式學習_迴歸模型互動教學.html","path":"html/監督式學習_迴歸模型互動教學.html","title":"迴歸｜監督式學習模型實驗室","type":"HTML","content":"\u003c!DOCTYPE html> 迴歸｜監督式學習模型實驗室 R 監督式學習模型實驗室 迴歸篇 · 機器學習互動講義 原理 實驗 程式 比較 選擇學習模型 建議學習方式 先觀察資料，再調整模型。 修改參數、比較訓練與測試表現，最後再閱讀 Python 程式。 SUPERVISED LEARNING / REGRESSION 迴歸模型 預測某筆資料的連續數值。從最小平方法、正則化到樹模型、鄰居及容忍帶，親手觀察模型擬合、誤差與泛化能力。 輸入特徵 → 預測連續數值 輸入 X：特徵（Feature） 例如面積、價格、溫度等。圖中用單一特徵 X，方便觀察預測曲線。 輸出 y：連續值（Target） 例如房價、銷量、氣溫。迴歸常用 MAE、MSE、RMSE、R² 指標衡量預測品質。 動手實驗 參數改變時，以瀏覽器重新訓練教學模型 實際數值與模型預測曲線 訓練資料 測試資料 預測曲線 點擊圖中任意位置，查看新資料的預測結果。 實驗設定 資料型態 近似線性關係 二次曲線關係 非線性＋離群值 雜訊程度 20 低 高 重新抽樣 重設 觀察重點 圖中實心點為訓練集、空心菱形為測試集。調整模型時保留同一資料分割。 輸入預測位置 預測 圖中使用合成資料及簡化的瀏覽器教學實作，不是直接執行 Scikit-learn。比較同一份測試集能了解模型表現，但不應以此反覆選參數後當作最終評估；實務應使用驗證集或交叉驗證，最後保留獨立測試集。 優缺點與應用場景 ✓ 優點 ! 限制 適用情境 Python 程式碼展示 Scikit-learn · 可複製到 Colab 或 Jupyter 下列完整範例隨模型參數與資料型態更新。流程：建立資料 → 切分 → 建立模型（必要時以 Pipeline 前處理）→ 訓練 → 評估 → 新資料預測。 Python 複製程式碼 程式使用 NumPy、Scikit-learn；若本機未安裝，可執行 pip install numpy scikit-learn 。資料生成與網頁抽樣實作不同，因此數值不必完全一致。 觀念檢查 選擇最合適的答案 模型比較速查表 點擊模型名稱回到該模型實驗 模型 核心方式 前處理建議 常見關鍵參數 如何選擇模型？ 先用線性迴歸建立基準 檢查擬合誤差和殘差；如果關係非線性，可做特徵轉換或換模型。 特徵多、係數不穩定？ Ridge 能收縮係數；Lasso 可能把部分係數移除。需透過驗證選擇 α。 非線性或局部關係 決策樹、隨機森林與 KNN 可處理彎曲關係，但一般不適合外插。SVR 可應用核函數。 評估圖片背後的數字 MAE 越低通常越好；R² 越高通常越好，測試 R² 也可能為負。實務以驗證集調整超參數。 監督式學習 · 迴歸模型互動教材｜教學模擬資料，不依賴外部服務 id linear name 線性迴歸 en Linear Regression tag 最小平方法・連續數值 lead 找出能讓預測值與實際值的平方誤差總和最小的關係。 principle 以截距和各特徵的線性組合預測連續值，通常使用普通最小平方法（OLS）估計係數。若先建立 x²、x³ 等特徵，模型對係數仍是線性的，但對原始 x 可以呈現曲線。 formula ŷ = b + Σ wⱼxⱼ min Σ(yᵢ − ŷᵢ)² steps 準備特徵 決定使用原始特徵或多項式等特徵轉換。 估計係數 尋找使平方殘差最小的係數與截距。 預測數值 將新特徵代入方程式取得連續預測值。 pros 快速、係數直觀易解釋 適合建立迴歸基準 可搭配特徵工程描述曲線 cons 受離群值及共線性影響 未經轉換難以描述非線性 不能從係數直接推論因果 use 預測房價、銷量、用電量、工作時間。 tip 切換曲線資料並增加多項式次數，對照訓練與測試 MAE，理解欠擬合與過擬合。 params degree 多項式特徵次數 spec 次數 1 是直線；次數大於 1 時加入多項式特徵，使用無懲罰最小平方擬合。 py LinearRegression() imports from sklearn.linear_model import LinearRegression scale poly quiz 線性迴歸是在最小化哪個量（OLS）？ 類別錯誤率 殘差平方和 模型參數數量 OLS 將實際值減預測值所得的殘差平方後加總。 lasso Lasso 迴歸 Lasso Regression L1 正則化・稀疏係數 在擬合誤差之外懲罰係數絕對值，部分係數可能縮為零。 Lasso 為線性迴歸加入 L1 懲罰。alpha 越大通常越強烈限制係數；某些係數會恰好成為零，具有嵌入式特徵選擇效果，但高度相關特徵的選擇可能不穩定。 min (1/2n) Σ(yᵢ − ŷᵢ)² + α Σ|wⱼ| 建立特徵 進行特徵轉換與標準化，避免尺度影響懲罰。 加上 L1 懲罰 平衡資料擬合與係數絕對值總和。 得到稀疏模型 部分係數可能變成零，剩餘係數用於預測。 可產生零係數，幫助特徵選擇 抑制模型過度複雜 適合探索稀疏模型 具相關性的特徵可能只選其中之一 alpha 需調整，過大會欠擬合 受到特徵尺度影響，建議標準化 從大量可能影響銷量的因素挑出較少特徵。 增加 α，看看係數圖中哪些係數變成 0；過強懲罰會使預測曲線失去變化。 alpha L1 強度 α 使用標準化後的多項式特徵及座標下降法；截距不受懲罰。 Lasso(alpha={alpha}, max_iter=20000) from sklearn.linear_model import Lasso Lasso 的關鍵特性是？ 係數可能正好變為零 保證所有係數相同 完全不使用誤差 L1 懲罰使部分係數可精確為零，具稀疏化效果。 ridge Ridge 迴歸 Ridge Regression L2 正則化・係數收縮 懲罰係數平方大小，讓模型的係數通常更平滑、更穩定。 Ridge 在平方誤差之外加入 L2 懲罰。可降低共線性帶來的係數不穩定，通常使係數縮小而非精確歸零；alpha 越大，收縮越強。 min Σ(yᵢ − ŷᵢ)² + α Σwⱼ² 標準化特徵 將不同尺度的特徵轉換到可比較的尺度。 平衡兩個目標 同時降低平方誤差與係數平方總和。 收縮係數 求得較穩健的係數，使用其預測新數值。 緩解多重共線性導致的不穩定 降低變異，常改善泛化 保留所有特徵的貢獻（通常非零） 不擅長直接做特徵選擇 過大 alpha 會造成欠擬合 需要特徵縮放與驗證選參數 使用高度相關的廣告、價格與活動變數預估銷量。 與 Lasso 使用相同次數比較。提高 α，觀察曲線變平滑但係數通常不會精確歸零。 L2 強度 α 使用標準化多項式特徵，採與 sklearn Ridge 相同的平方和 + α 係數平方和定義。 Ridge(alpha={alpha}) from sklearn.linear_model import Ridge Ridge 與 Lasso 的主要差異是？ L2 與 L1 懲罰形式不同 Ridge 只能分類 Lasso 不會懲罰係數 Ridge 使用平方懲罰，Lasso 使用絕對值懲罰。 tree 決策樹迴歸 Decision Tree Regressor 規則分割・區間平均 用特徵門檻分群，在每個葉節點預測訓練樣本的平均值。 迴歸樹選擇能使子節點平方誤差最小的切割。葉節點估計區間中的平均目標值，因此對單一特徵呈現階梯狀曲線。 ŷ(leaf) = (1/nₗ) Σ yᵢ 選擇平方誤差下降最大的切割 測試分割 找能最大幅度降低平方誤差的特徵門檻。 反覆分群 遞迴切割，直到最大深度或停止條件。 葉節點平均 將新樣本所在葉節點的平均目標值作為預測。 不要求線性或特徵標準化 規則易理解 可發現資料的門檻效果 易過擬合 預測不連續、外插能力有限 對訓練資料變動敏感 依用電量及天氣區間預估成本。 改變深度，觀察階梯逐漸變細，注意測試誤差是否改善。 depth 最大深度 平方誤差分割，葉節點取平均；本實驗只有單一原始特徵。 DecisionTreeRegressor(max_depth={depth}, random_state=42) from sklearn.tree import DecisionTreeRegressor 迴歸樹的葉節點通常如何預測？ 預測樣本目標值平均 多數決選類別 永遠預測零 在平方誤差準則下，葉內目標值的平均使誤差最小。 forest 隨機森林迴歸 Random Forest Regressor 多樹集成・平均數值 以許多迴歸樹各自預測，再平均所有結果。 森林為各樹進行有放回抽樣，並可在節點抽取特徵子集。單棵迴歸樹預測連續值，森林平均這些預測，通常降低單樹的變異；本實驗只有一個特徵，因此無法展示特徵抽樣差異。 ŷ(x) = (1/T) Σ ŷₜ(x) 建立抽樣資料 對原訓練集做多次 bootstrap。 訓練迴歸樹 每棵樹分割資料以降低平方誤差。 平均預測 將所有樹對新樣本的預測取平均。 通常較單樹穩定，降低變異 對非線性關係有彈性 無須特徵標準化 難以外插超出訓練目標範圍的值 訓練和預測資源需求較大 整體結構較難解釋 預測產品需求、設備壽命、交通流量。 增加樹數，觀察預測曲線通常較不受單一抽樣資料的影響。 trees 樹的數量 每棵樹最大深度 同分類森林概念，此處不純度改成平方誤差，最終使用平均數。 RandomForestRegressor(n_estimators={trees}, max_depth={depth}, random_state=42) from sklearn.ensemble import RandomForestRegressor 迴歸森林如何整合各樹輸出？ 以多數決找類別 通常取平均預測值 只使用最深的樹 與分類森林不同，迴歸森林平均各樹的數值預測。 knn KNN 迴歸 K-Nearest Neighbors Regressor 近鄰搜尋・局部平均 根據最相似的 K 筆歷史資料，將它們的數值取平均。 KNN 迴歸與分類版的距離計算相同，差別在於輸出。對 K 個最近的訓練樣本平均其連續目標值，或依距離給予權重，就能建立局部預測。 ŷ = (1/K) Σ yⱼ（j 為 K 個最近鄰） 計算距離 以新樣本的特徵尋找相似的歷史資料。 選最近鄰 取最接近的 K 筆訓練資料。 計算平均 平均其目標數值作為預測（此處使用等權重）。 容易理解、不需複雜訓練 可以描述局部非線性 與分類 KNN 共用觀念 受尺度、雜訊及 K 的影響 大量資料預測較慢 難以外插 依附近相似房屋的成交價估計房價。 點擊曲線圖查看 K 個鄰居，將 K 從小調大，觀察曲線平滑度。 k 鄰居數 K 本頁使用等權重近鄰平均；只有單一原始特徵。 KNeighborsRegressor(n_neighbors={k}) from sklearn.neighbors import KNeighborsRegressor KNN 迴歸與分類的關鍵差異是？ 搜尋鄰居方式一定不同 以鄰居平均取代類別投票 迴歸不能計算距離 搜尋鄰居的方式可相同，但輸出方式不同。 svr 支援向量迴歸 Support Vector Regression ε 容忍帶・間隔迴歸 容許一定範圍的預測誤差，只懲罰超出 ε 範圍的部分。 線性 SVR 在讓係數較小的同時，使用 ε-insensitive loss：當殘差絕對值不超過 ε 時，損失為零；超出的部分才計入懲罰。也可使用核函數建立非線性 SVR。 min ½‖w‖² + C Σ max(0, |yᵢ−ŷᵢ|−ε) 設定容忍帶 以預測線上下 ε 定義誤差容忍區間。 最小化目標 平衡係數大小與落在容忍帶外的誤差。 預測連續值 輸出函數估計值，而不是類別分數。 容忍小偏差，不必追逐每筆雜訊 可透過核函數延伸至非線性 能控制間隔與擬合取捨 C、ε、特徵尺度需適當調整 核 SVR 在大資料可能昂貴 容忍帶不是統計預測區間 預估感測器量測值、容許小偏差的需求預測。 提高 ε，觀察容忍帶變寬及預測線變化。容忍帶並非信賴區間。 C C（超帶誤差懲罰） epsilon ε（容忍誤差） 此實驗為單特徵線性 SVR 的簡化次梯度最佳化，淡色帶為 ±ε。 SVR(kernel=\"linear\", C={C}, epsilon={epsilon}) from sklearn.svm import SVR ε 範圍內的殘差會怎樣？ 一定產生很大的損失 ε-insensitive loss 為 0 模型強制預測完全正確 殘差在容忍帶內沒有 ε-insensitive loss；超出才懲罰。 OLS L1 L2 DT RF KNN SVR use strict \u0026 \u003c > \" — --accent --dark scenario noise circle xor curve outlier 機率 決策分數 logistic svm 正類鄰居比例 葉節點正類比例 平均正類比例 訓練準確率 % 測試準確率 測試 F1（正類） 訓練 MAE 測試 MAE 測試 R² metrics sampleInfo 訓練 · 測試 | 混淆矩陣 TP · TN · FP · FN coeff hidden 標準化特徵係數（不含截距） x ^ \u003cdiv class=\"barfill\" style=\"left: %;width: %;background: #db6c37 \"> 2d plot #ffffff rgba(219,108,55,.19) rgba(8,122,162,.15) #b2c4d03a rgba(94,85,192,.14) #087aa2 #5a6f86 #fff9 #233c4e99 aa #fff #8aa0b2 #576b7b 11px system-ui center top 12px system-ui 特徵 X₁ 特徵 X right middle 特徵 X₂ 目標值 y 類別 1（橘色） 類別 0（藍色） 新資料 ( , ) → ， 新資料 X = → 預測 ŷ = ｜已標示 個最近鄰 probe 點擊圖中任意位置，查看新資料的預測結果。 click probeX probeY predictBtn 請輸入 −3 至 3 之間的有效數值。 import numpy as np from sklearn.model_selection import train_test_split from sklearn.preprocessing import StandardScaler from sklearn.pipeline import make_pipeline from sklearn.preprocessing import PolynomialFeatures from sklearn.metrics import accuracy_score, f1_score, confusion_matrix from sklearn.metrics import mean_absolute_error, r2_score X = rng.uniform(-2.9, 2.9, size=(150, 2)) x1, x2 = X[:, 0], X[:, 1] score = 2.05 - x1**2 - x2**2 score = x1 * x2 score = 0.85*x1 + 0.65*x2 - 0.1 noise = y = (score + rng.normal(0, 1.7*noise, 150) >= 0).astype(int) flip = rng.random(150) \u003c noise*0.14 y[flip] = 1 - y[flip] X = rng.uniform(-2.9, 2.9, size=(150, 1)) x = X[:, 0] y = 0.75*x + 0.35 y = 0.55*x**2 - 0.65*x - 0.8 y = 1.45*np.sin(1.5*x) + 0.25*x y += rng.normal(0, 0.12 + noise*1.3, 150) mask = rng.random(150) \u003c 0.12 y[mask] += rng.choice([-2.8, 2.8], size=mask.sum()) model = make_pipeline( PolynomialFeatures(degree= , include_bias=False), StandardScaler(), ) model = print(\"Train accuracy:\", accuracy_score(y_train, model.predict(X_train))) print(\"Test accuracy:\", accuracy_score(y_test, y_pred)) print(\"F1 score:\", f1_score(y_test, y_pred, zero_division=0)) print(\"Confusion matrix:\", confusion_matrix(y_test, y_pred, labels=[0, 1])) print(\"Train MAE:\", mean_absolute_error(y_train, model.predict(X_train))) print(\"Test MAE:\", mean_absolute_error(y_test, y_pred)) print(\"Test R2:\", r2_score(y_test, y_pred)) [[1.0, 0.6]] [[1.0]] # ｜合成資料範例 # 1. 生成合成資料 rng = np.random.default_rng( # 2. 先切分；避免測試集資訊洩漏 X_train, X_test, y_train, y_test = train_test_split( X, y, test_size=38, random_state= ) # 3. 建立模型 ；Pipeline 於 fit 時只用訓練集學習轉換 # 4. 訓練與評估 model.fit(X_train, y_train) y_pred = model.predict(X_test) # 5. 預測新資料 new_X = np.array( ) print(\"Prediction:\", model.predict(new_X)) print(\"Positive probability:\", model.predict_proba(new_X)[:, 1]) print(\"Decision score:\", model.decision_function(new_X)) codeText codeHelp Pipeline 的目的：先切分資料，再僅使用訓練集學習特徵縮放 與多項式特徵轉換 ，避免資料洩漏。 樹模型依特徵門檻分割，通常不需要 StandardScaler；仍須先切分訓練與測試資料。 question feedback opts \u003cbutton class=\"opt\" data-i=\" . opt wrong 答對了！ 再想想： \u003clabel for=\"param- \u003coutput id=\"value- \u003cinput id=\"param- \" type=\"range\" min=\" \" max=\" \" step=\" \" value=\" param- value- modelName modelEn modelTag usecase 步驟 nav sel aria-pressed legendExtra 深色外圈：支援向量 淡紫帶：±ε 容忍區間 點擊圖表後：虛線連接最近鄰 overview smooth \u003cbutton data-id=\" comparison \u003cbutton class=\"btn compare-btn\" data-id=\" 建議標準化 通常不需縮放 、 .compare-btn noiseVal regen reset 20 copy textarea fixed Copy unavailable 已複製 已選取，請按 Ctrl+C 複製程式碼 heroPlot #ffffff28 #8ee5f015 #ffd8ae15 #efffff #91e1f9 #ffbb8e #d8e0ff #fed098 resize"},{"name":"code_artifact (1).html","path":"html/code_artifact (1).html","title":"分類與迴歸模型評估指標 | 互動式教學實驗室","type":"HTML","content":"\u003c!DOCTYPE html> 分類與迴歸模型評估指標 | 互動式教學實驗室 EV 模型評估指標互動實驗室 Classification \u0026 Regression Evaluation Metrics 分類模型評估指標 迴歸模型評估指標 Classification Metrics · 離散類別預測評估 分類模型評估指標 分類任務不僅要看「猜對多少」，更要區分 誤報（FP） 與 漏報（FN） 的代價。透過下方的互動模擬器，您可以親手體驗類別不平衡與分類閾值如何影響各項指標。 A 互動式混淆矩陣模擬器 (Confusion Matrix) 調整 TP、TN、FP、FN 數量，觀察各項分類指標的即時連動變化 均衡資料集 (50:50) 極度不平衡 (99:1 全猜負類) 高召回率 (寧可錯殺) TP (真陽性：實際正 / 預測正) 42 FN (偽陰性：實際正 / 預測負 · 漏報) 8 FP (偽陽性：實際負 / 預測正 · 誤報) 10 TN (真陰性：實際負 / 預測負) 40 總樣本數 (N) 100 預測類別 (Predicted) TP (猜對正類) 42 實際正 / 預測正 FN (漏報) 8 實際正 / 預測負 FP (誤報) 10 實際負 / 預測正 TN (猜對負類) 40 實際負 / 預測負 準確率 (Accuracy) 82.0% 精確率 (Precision) 80.8% 召回率 (Recall) 84.0% F1 分數 (F1-Score) 82.4% 目前資料集正負樣本均衡，四項指標表現一致，模型具有穩健的分類能力。 B ROC 曲線、AUC 與分類閾值模擬器 拖曳分類閾值 (Threshold)，觀察操作點 (FPR, TPR) 如何在 ROC 曲線上移動，以及 Log Loss 的即時變化 分類閾值 (Threshold): 0.50 FPR: 0.18 TPR (Recall): 0.84 AUC: 0.91 Log Loss: 0.34 Python 程式碼展示 (分類模型評估) 複製程式碼 Regression Metrics · 連續數值預測評估 迴歸模型評估指標 迴歸模型預測的是連續數值，評估核心在於衡量 真實值與預測值之間的誤差距離（殘差） 。透過下方互動畫布，您可以親手新增資料點與離群值，直觀感受 MAE、MSE、RMSE 與 Adjusted R² 的差異。 互動式迴歸殘差圖模擬器 (Residual Plot) 點擊畫布任意位置新增資料點，觀察垂直殘差線與五項評估指標的即時變化 + 一鍵加入離群值 (Outlier) 重設資料點 特徵數量 (p，用於計算 Adjusted R²): 1 試著提高 p 值，觀察 Adjusted R² 如何懲罰多餘的特徵！ MAE (平均絕對誤差) 0.00 MSE (均方誤差) 0.00 RMSE (均方根誤差) 0.00 R² (決定係數) 0.000 Adjusted R² 0.000 Python 程式碼展示 (迴歸模型評估) 複製程式碼 分類與迴歸模型評估指標互動教學平台 · 繁體中文版 已複製程式碼到剪貼簿！ \"Noto Sans TC\" Inter sans-serif \"JetBrains Mono\" monospace 混淆矩陣 (Confusion Matrix) [[TN, FP], [FN, TP]] 將所有樣本依照「真實類別」與「預測類別」交叉統計成 2x2 矩陣，是所有分類評估指標的共同基礎。 對角線上的 TP 與 TN 代表預測正確的樣本；非對角線上的 FP（誤報 / 型一錯誤）與 FN（漏報 / 型二錯誤）代表預測錯誤。 完整揭露模型在哪一類容易出錯，資訊量最豐富。 屬於矩陣而非單一純量數值，較難直接用於多模型自動排序比較。 準確率 (Accuracy) Accuracy = (TP + TN) / (TP + TN + FP + FN) 衡量全部樣本中，模型預測正確的整體比例。 將猜對的正負類數量相加，再除以總樣本數。 最直觀易懂，在正負樣本分布均衡（約 1:1）時非常實用。 在極度不平衡資料集會嚴重失真（例如 99% 正常、1% 詐欺時，全猜正常也有 99% 準確率）。 精確率 (Precision) Precision = TP / (TP + FP) 衡量模型「預測為正」的所有樣本中，真正屬於正類的比例（防誤報指標）。 關注預測結果的純度，當 FP（誤報）代價很高時必須極力拉高 Precision。 適合垃圾郵件過濾（避免誤刪重要信件）、金融高風險名單審核、推薦系統。 若模型變得非常保守只預測最有把握的少數樣本，可能會漏掉大量真正的正類（低 Recall）。 召回率 (Recall / Sensitivity) Recall = TP / (TP + FN) 衡量所有「實際為正」的樣本中，被模型成功找出的比例（防漏報指標）。 關注正類的涵蓋率，當 FN（漏報）代價極高時必須極力拉高 Recall。 適合重大疾病篩檢（寧可多做複檢也不能漏診）、信用卡詐欺偵測、異常入侵警報。 若為了抓到所有正類而放寬標準，會產生大量誤報（FP 上升、Precision 下降）。 F1 分數 (F1-Score) F1 = 2 × (Precision × Recall) / (Precision + Recall) 精確率與召回率的「調和平均數」，用來同時兼顧誤報與漏報。 調和平均數會對極端低值給予較重懲罰，只有 Precision 與 Recall 同時高時，F1 才會高。 在類別不平衡的資料集中，遠比 Accuracy 更具代表性且能提供單一比較分數。 預設給予 Precision 與 Recall 相同權重，若業務上兩者重要性不同，應改用 Fβ-Score。 ROC 曲線與 AUC / Log Loss TPR = TP/(TP+FN), FPR = FP/(FP+TN) Log Loss = -(1/n) Σ [y·log(p) + (1-y)·log(1-p)] ROC 曲線描繪所有分類閾值下 TPR 與 FPR 的消長；AUC 為曲線下面積，越接近 1 代表排序區分能力越強。Log Loss 則評估預測「機率」的校準準確度。 AUC = 0.5 等同隨機猜測；Log Loss 數值越低越好，且會對「高信心但猜錯」給予極重懲罰。 AUC 不受單一分類閾值影響，適合全面評估分類器的排序能力。 當正類極度稀少時，ROC-AUC 可能過於樂觀，此時可搭配 PR 曲線輔助評估。 MAE (平均絕對誤差) MAE = (1/n) Σ |yᵢ - ŷᵢ| 計算所有樣本「真實值與預測值差額的絕對值」之平均值。 直接衡量平均預測誤差的大小，誤差與懲罰呈線性關係。 單位與原始資料完全相同、直觀好解釋，且對離群值（Outliers）相對穩健。 在 0 點處不可微分，在梯度下降最佳化時不如 MSE 方便直接作為損失函數。 MSE (均方誤差) MSE = (1/n) Σ (yᵢ - ŷᵢ)² 計算所有樣本誤差平方的平均值，是機器學習最常見的迴歸損失函數。 誤差先平方再平均，大誤差會被急遽放大。 處處可微且為凸函數，數學性質極佳，能強制模型重視並消除大誤差。 單位變成原始資料的「平方」，不夠直觀；對離群值極度敏感。 RMSE (均方根誤差) RMSE = √( (1/n) Σ (yᵢ - ŷᵢ)² ) 將 MSE 開根號，使誤差指標回歸與原始目標變數相同的單位。 先對誤差平方取平均再計算平方根。 兼具 MSE 對大誤差敏感的特性，同時保有與原始資料相同的單位，便於業務溝通。 同樣容易被少數極端的離群值拉高，解讀時需留意資料是否含異常值。 R² (決定係數) 與 Adjusted R² R² = 1 - (SS_res / SS_tot) Adj R² = 1 - [(1 - R²)(n - 1) / (n - p - 1)] R² 衡量模型相比「直接猜平均值」解釋了多少比例的資料變異。越接近 1 代表擬合越好。 一般 R² 只要增加特徵數 p 就不會下降（容易虛高）；Adjusted R² 會加入特徵數量的懲罰項，只有真正有貢獻的新特徵才能讓它上升。 無單位限制（標準化百分比概念），非常適合用於跨模型與跨資料集的解釋力比較。 在非線性模型中 R² 可能出現負值；多元迴歸務必優先檢視 Adjusted R²。 from sklearn.metrics import ( confusion_matrix, accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, log_loss ) # 1. 真實標籤、預測標籤與預測機率 (類別 1 的機率) y_true = [0, 1, 1, 0, 1, 0, 1, 0] y_pred = [0, 1, 0, 0, 1, 1, 1, 0] y_prob = [0.12, 0.91, 0.42, 0.18, 0.85, 0.63, 0.78, 0.25] # 2. 輸出各項分類評估指標 print(\"混淆矩陣:\\n\", confusion_matrix(y_true, y_pred)) print(f\"Accuracy : {accuracy_score(y_true, y_pred):.3f}\") print(f\"Precision: {precision_score(y_true, y_pred):.3f}\") print(f\"Recall : {recall_score(y_true, y_pred):.3f}\") print(f\"F1-Score : {f1_score(y_true, y_pred):.3f}\") print(f\"ROC-AUC : {roc_auc_score(y_true, y_prob):.3f}\") print(f\"Log Loss : {log_loss(y_true, y_prob):.3f}\") from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score import numpy as np # 1. 真實數值與模型預測值 y_true = np.array([3.0, 4.5, 5.1, 6.8, 8.0, 9.2]) y_pred = np.array([2.8, 4.8, 4.9, 6.2, 8.5, 9.0]) n = len(y_true) # 樣本數 p = 2 # 模型使用的特徵數量 # 2. 計算五大迴歸指標 mae = mean_absolute_error(y_true, y_pred) mse = mean_squared_error(y_true, y_pred) rmse = np.sqrt(mse) r2 = r2_score(y_true, y_pred) adj_r2 = 1 - (1 - r2) * (n - 1) / (n - p - 1) print(f\"MAE : {mae:.3f}\") print(f\"MSE : {mse:.3f}\") print(f\"RMSE : {rmse:.3f}\") print(f\"R² : {r2:.3f}\") print(f\"Adjusted R²: {adj_r2:.3f}\") \u0026 \u003c > $1 cls bg-indigo-50 text-indigo-700 border-indigo-200 bg-emerald-50 text-emerald-700 border-emerald-200 \u003cdiv class=\"font-mono text-xs p-2.5 rounded-lg border whitespace-pre-wrap \"> 核心原理： 運作方式： 優點： 缺點： panel-cls hidden panel-reg tab-btn-cls tab-btn-reg px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm balanced imbalanced good_recall slider-tp slider-fn slider-fp slider-tn val-tp val-fn val-fp val-tn disp-tp disp-fn disp-fp disp-tn cm-total cell-tp rgba(79,70,229, ) cell-tn cell-fn rgba(244,63,94, cell-fp rgba(245,158,11, metric-acc % metric-prec metric-rec metric-f1 bar-acc bar-prec bar-rec bar-f1 cm-insight ⚠️ 經典「準確率陷阱」！雖然 Accuracy 高達 90% 以上，但模型幾乎沒抓到任何正類（F1 極低）。不平衡資料集務必看 F1 或 AUC！ 🔎 高召回率模式：幾乎沒有漏報（FN 極低），但伴隨較多誤報（FP 偏高），適合醫療篩檢或詐欺預警。 目前各項指標相對平衡，可試著點擊上方預設按鈕體驗不同業務情境下的指標差異。 canvas-roc 2d roc-th-slider roc-th-val roc-fpr roc-tpr roc-logloss #e2e8f0 #64748b 10px JetBrains Mono #334155 bold 11px Noto Sans TC FPR (偽陽性率) TPR #94a3b8 rgba(79, 70, 229, 0.14) #4f46e5 #f43f5e #fff reg-p-slider reg-p-val canvas-reg #059669 m-mae m-mse m-rmse m-r2 m-adjr2 #0d9488 textarea copy toast opacity-0 DOMContentLoaded cls-cards-grid reg-cards-grid reg code-cls code-reg click resize"},{"name":"code_artifact.html","path":"html/code_artifact.html","title":"分類與迴歸模型評估指標 | 互動式教學實驗室","type":"HTML","content":"\u003c!DOCTYPE html> 分類與迴歸模型評估指標 | 互動式教學實驗室 EV 模型評估指標互動實驗室 Classification \u0026 Regression Evaluation Metrics 分類模型評估指標 迴歸模型評估指標 Classification Metrics · 離散類別預測評估 分類模型評估指標 分類任務不僅要看「猜對多少」，更要區分 誤報（FP） 與 漏報（FN） 的代價。透過下方的互動模擬器，您可以親手體驗類別不平衡與分類閾值如何影響各項指標。 A 互動式混淆矩陣模擬器 (Confusion Matrix) 調整 TP、TN、FP、FN 數量，觀察各項分類指標的即時連動變化 均衡資料集 (50:50) 極度不平衡 (99:1 全猜負類) 高召回率 (寧可錯殺) TP (真陽性：實際正 / 預測正) 42 FN (偽陰性：實際正 / 預測負 · 漏報) 8 FP (偽陽性：實際負 / 預測正 · 誤報) 10 TN (真陰性：實際負 / 預測負) 40 總樣本數 (N) 100 預測類別 (Predicted) TP (猜對正類) 42 實際正 / 預測正 FN (漏報) 8 實際正 / 預測負 FP (誤報) 10 實際負 / 預測正 TN (猜對負類) 40 實際負 / 預測負 準確率 (Accuracy) 82.0% 精確率 (Precision) 80.8% 召回率 (Recall) 84.0% F1 分數 (F1-Score) 82.4% 目前資料集正負樣本均衡，四項指標表現一致，模型具有穩健的分類能力。 B ROC 曲線、AUC 與分類閾值模擬器 拖曳分類閾值 (Threshold)，觀察操作點 (FPR, TPR) 如何在 ROC 曲線上移動，以及 Log Loss 的即時變化 分類閾值 (Threshold): 0.50 FPR: 0.18 TPR (Recall): 0.84 AUC: 0.91 Log Loss: 0.34 Python 程式碼展示 (分類模型評估) 複製程式碼 Regression Metrics · 連續數值預測評估 迴歸模型評估指標 迴歸模型預測的是連續數值，評估核心在於衡量 真實值與預測值之間的誤差距離（殘差） 。透過下方互動畫布，您可以親手新增資料點與離群值，直觀感受 MAE、MSE、RMSE 與 Adjusted R² 的差異。 互動式迴歸殘差圖模擬器 (Residual Plot) 點擊畫布任意位置新增資料點，觀察垂直殘差線與五項評估指標的即時變化 + 一鍵加入離群值 (Outlier) 重設資料點 特徵數量 (p，用於計算 Adjusted R²): 1 試著提高 p 值，觀察 Adjusted R² 如何懲罰多餘的特徵！ MAE (平均絕對誤差) 0.00 MSE (均方誤差) 0.00 RMSE (均方根誤差) 0.00 R² (決定係數) 0.000 Adjusted R² 0.000 Python 程式碼展示 (迴歸模型評估) 複製程式碼 分類與迴歸模型評估指標互動教學平台 · 繁體中文版 已複製程式碼到剪貼簿！ \"Noto Sans TC\" Inter sans-serif \"JetBrains Mono\" monospace 混淆矩陣 (Confusion Matrix) [[TN, FP], [FN, TP]] 將所有樣本依照「真實類別」與「預測類別」交叉統計成 2x2 矩陣，是所有分類評估指標的共同基礎。 對角線上的 TP 與 TN 代表預測正確的樣本；非對角線上的 FP（誤報 / 型一錯誤）與 FN（漏報 / 型二錯誤）代表預測錯誤。 完整揭露模型在哪一類容易出錯，資訊量最豐富。 屬於矩陣而非單一純量數值，較難直接用於多模型自動排序比較。 準確率 (Accuracy) Accuracy = (TP + TN) / (TP + TN + FP + FN) 衡量全部樣本中，模型預測正確的整體比例。 將猜對的正負類數量相加，再除以總樣本數。 最直觀易懂，在正負樣本分布均衡（約 1:1）時非常實用。 在極度不平衡資料集會嚴重失真（例如 99% 正常、1% 詐欺時，全猜正常也有 99% 準確率）。 精確率 (Precision) Precision = TP / (TP + FP) 衡量模型「預測為正」的所有樣本中，真正屬於正類的比例（防誤報指標）。 關注預測結果的純度，當 FP（誤報）代價很高時必須極力拉高 Precision。 適合垃圾郵件過濾（避免誤刪重要信件）、金融高風險名單審核、推薦系統。 若模型變得非常保守只預測最有把握的少數樣本，可能會漏掉大量真正的正類（低 Recall）。 召回率 (Recall / Sensitivity) Recall = TP / (TP + FN) 衡量所有「實際為正」的樣本中，被模型成功找出的比例（防漏報指標）。 關注正類的涵蓋率，當 FN（漏報）代價極高時必須極力拉高 Recall。 適合重大疾病篩檢（寧可多做複檢也不能漏診）、信用卡詐欺偵測、異常入侵警報。 若為了抓到所有正類而放寬標準，會產生大量誤報（FP 上升、Precision 下降）。 F1 分數 (F1-Score) F1 = 2 × (Precision × Recall) / (Precision + Recall) 精確率與召回率的「調和平均數」，用來同時兼顧誤報與漏報。 調和平均數會對極端低值給予較重懲罰，只有 Precision 與 Recall 同時高時，F1 才會高。 在類別不平衡的資料集中，遠比 Accuracy 更具代表性且能提供單一比較分數。 預設給予 Precision 與 Recall 相同權重，若業務上兩者重要性不同，應改用 Fβ-Score。 ROC 曲線與 AUC / Log Loss TPR = TP/(TP+FN), FPR = FP/(FP+TN) Log Loss = -(1/n) Σ [y·log(p) + (1-y)·log(1-p)] ROC 曲線描繪所有分類閾值下 TPR 與 FPR 的消長；AUC 為曲線下面積，越接近 1 代表排序區分能力越強。Log Loss 則評估預測「機率」的校準準確度。 AUC = 0.5 等同隨機猜測；Log Loss 數值越低越好，且會對「高信心但猜錯」給予極重懲罰。 AUC 不受單一分類閾值影響，適合全面評估分類器的排序能力。 當正類極度稀少時，ROC-AUC 可能過於樂觀，此時可搭配 PR 曲線輔助評估。 MAE (平均絕對誤差) MAE = (1/n) Σ |yᵢ - ŷᵢ| 計算所有樣本「真實值與預測值差額的絕對值」之平均值。 直接衡量平均預測誤差的大小，誤差與懲罰呈線性關係。 單位與原始資料完全相同、直觀好解釋，且對離群值（Outliers）相對穩健。 在 0 點處不可微分，在梯度下降最佳化時不如 MSE 方便直接作為損失函數。 MSE (均方誤差) MSE = (1/n) Σ (yᵢ - ŷᵢ)² 計算所有樣本誤差平方的平均值，是機器學習最常見的迴歸損失函數。 誤差先平方再平均，大誤差會被急遽放大。 處處可微且為凸函數，數學性質極佳，能強制模型重視並消除大誤差。 單位變成原始資料的「平方」，不夠直觀；對離群值極度敏感。 RMSE (均方根誤差) RMSE = √( (1/n) Σ (yᵢ - ŷᵢ)² ) 將 MSE 開根號，使誤差指標回歸與原始目標變數相同的單位。 先對誤差平方取平均再計算平方根。 兼具 MSE 對大誤差敏感的特性，同時保有與原始資料相同的單位，便於業務溝通。 同樣容易被少數極端的離群值拉高，解讀時需留意資料是否含異常值。 R² (決定係數) 與 Adjusted R² R² = 1 - (SS_res / SS_tot) Adj R² = 1 - [(1 - R²)(n - 1) / (n - p - 1)] R² 衡量模型相比「直接猜平均值」解釋了多少比例的資料變異。越接近 1 代表擬合越好。 一般 R² 只要增加特徵數 p 就不會下降（容易虛高）；Adjusted R² 會加入特徵數量的懲罰項，只有真正有貢獻的新特徵才能讓它上升。 無單位限制（標準化百分比概念），非常適合用於跨模型與跨資料集的解釋力比較。 在非線性模型中 R² 可能出現負值；多元迴歸務必優先檢視 Adjusted R²。 from sklearn.metrics import ( confusion_matrix, accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, log_loss ) # 1. 真實標籤、預測標籤與預測機率 (類別 1 的機率) y_true = [0, 1, 1, 0, 1, 0, 1, 0] y_pred = [0, 1, 0, 0, 1, 1, 1, 0] y_prob = [0.12, 0.91, 0.42, 0.18, 0.85, 0.63, 0.78, 0.25] # 2. 輸出各項分類評估指標 print(\"混淆矩陣:\\n\", confusion_matrix(y_true, y_pred)) print(f\"Accuracy : {accuracy_score(y_true, y_pred):.3f}\") print(f\"Precision: {precision_score(y_true, y_pred):.3f}\") print(f\"Recall : {recall_score(y_true, y_pred):.3f}\") print(f\"F1-Score : {f1_score(y_true, y_pred):.3f}\") print(f\"ROC-AUC : {roc_auc_score(y_true, y_prob):.3f}\") print(f\"Log Loss : {log_loss(y_true, y_prob):.3f}\") from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score import numpy as np # 1. 真實數值與模型預測值 y_true = np.array([3.0, 4.5, 5.1, 6.8, 8.0, 9.2]) y_pred = np.array([2.8, 4.8, 4.9, 6.2, 8.5, 9.0]) n = len(y_true) # 樣本數 p = 2 # 模型使用的特徵數量 # 2. 計算五大迴歸指標 mae = mean_absolute_error(y_true, y_pred) mse = mean_squared_error(y_true, y_pred) rmse = np.sqrt(mse) r2 = r2_score(y_true, y_pred) adj_r2 = 1 - (1 - r2) * (n - 1) / (n - p - 1) print(f\"MAE : {mae:.3f}\") print(f\"MSE : {mse:.3f}\") print(f\"RMSE : {rmse:.3f}\") print(f\"R² : {r2:.3f}\") print(f\"Adjusted R²: {adj_r2:.3f}\") \u0026 \u003c > $1 cls bg-indigo-50 text-indigo-700 border-indigo-200 bg-emerald-50 text-emerald-700 border-emerald-200 \u003cdiv class=\"font-mono text-xs p-2.5 rounded-lg border whitespace-pre-wrap \"> 核心原理： 運作方式： 優點： 缺點： panel-cls hidden panel-reg tab-btn-cls tab-btn-reg px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 text-slate-600 hover:text-slate-900 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm balanced imbalanced good_recall slider-tp slider-fn slider-fp slider-tn val-tp val-fn val-fp val-tn disp-tp disp-fn disp-fp disp-tn cm-total cell-tp rgba(79,70,229, ) cell-tn cell-fn rgba(244,63,94, cell-fp rgba(245,158,11, metric-acc % metric-prec metric-rec metric-f1 bar-acc bar-prec bar-rec bar-f1 cm-insight ⚠️ 經典「準確率陷阱」！雖然 Accuracy 高達 90% 以上，但模型幾乎沒抓到任何正類（F1 極低）。不平衡資料集務必看 F1 或 AUC！ 🔎 高召回率模式：幾乎沒有漏報（FN 極低），但伴隨較多誤報（FP 偏高），適合醫療篩檢或詐欺預警。 目前各項指標相對平衡，可試著點擊上方預設按鈕體驗不同業務情境下的指標差異。 canvas-roc 2d roc-th-slider roc-th-val roc-fpr roc-tpr roc-logloss #e2e8f0 #64748b 10px JetBrains Mono #334155 bold 11px Noto Sans TC FPR (偽陽性率) TPR #94a3b8 rgba(79, 70, 229, 0.14) #4f46e5 #f43f5e #fff reg-p-slider reg-p-val canvas-reg #059669 m-mae m-mse m-rmse m-r2 m-adjr2 #0d9488 textarea copy toast opacity-0 DOMContentLoaded cls-cards-grid reg-cards-grid reg code-cls code-reg click resize"}]</script>
+  <script>
+    'use strict';
+    const files = JSON.parse(document.getElementById('file-data').textContent);
+    const normalize = value => value.normalize('NFKC').toLocaleLowerCase('zh-Hant');
+    const indexedFiles = files.map(file => ({ ...file, searchText: normalize(`${file.name} ${file.path} ${file.title} ${file.content}`) }));
+    const input = document.getElementById('keyword');
+    const list = document.getElementById('file-list');
+    const clearButton = document.getElementById('clear-search');
+    const emptyState = document.getElementById('empty-state');
+    const fileIcon = '<svg aria-hidden="true" width="23" height="26" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2h9l5 5v19H5z"/><path d="M14 2v6h5M9 13h6M9 17h6M9 21h4"/></svg>';
+    const openIcon = '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 4h6v6M20 4l-9 9M10 5H5v15h15v-5"/></svg>';
+
+    function contentPreview(content, terms) {
+      if (!content || !terms.length) return null;
+      const escaped = [...new Set(terms)].sort((a, b) => b.length - a.length)
+        .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const pattern = new RegExp(escaped.join('|'), 'giu');
+      const firstMatch = pattern.exec(content);
+      if (!firstMatch) return null;
+      const start = Math.max(0, firstMatch.index - 45);
+      const end = Math.min(content.length, Math.max(start + 190, firstMatch.index + firstMatch[0].length));
+      const excerpt = content.slice(start, end);
+      const preview = document.createElement('span');
+      preview.className = 'content-preview';
+      preview.append(document.createTextNode(`內文符合：${start ? '…' : ''}`));
+      pattern.lastIndex = 0;
+      let cursor = 0;
+      for (const match of excerpt.matchAll(pattern)) {
+        preview.append(document.createTextNode(excerpt.slice(cursor, match.index)));
+        const mark = document.createElement('mark');
+        mark.textContent = match[0];
+        preview.append(mark);
+        cursor = match.index + match[0].length;
+      }
+      preview.append(document.createTextNode(excerpt.slice(cursor) + (end < content.length ? '…' : '')));
+      return preview;
+    }
+
+    function render() {
+      const terms = normalize(input.value).trim().split(/\s+/u).filter(Boolean);
+      const matches = indexedFiles.filter(file => terms.every(term => file.searchText.includes(term)));
+      const fragment = document.createDocumentFragment();
+
+      for (const file of matches) {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'file-link';
+        link.href = file.path.split('/').map(encodeURIComponent).join('/');
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
+        const icon = document.createElement('span');
+        icon.className = 'file-icon';
+        icon.innerHTML = fileIcon;
+        const details = document.createElement('span');
+        details.className = 'file-details';
+        const title = document.createElement('span');
+        title.className = 'file-title';
+        title.textContent = file.title;
+        const path = document.createElement('span');
+        path.className = 'file-path';
+        path.textContent = file.path;
+        details.append(title, path);
+        const preview = contentPreview(file.content, terms);
+        if (preview) details.append(preview);
+
+        const meta = document.createElement('span');
+        meta.className = 'file-meta';
+        const type = document.createElement('span');
+        type.className = 'file-type';
+        type.textContent = file.type || 'FILE';
+        const arrow = document.createElement('span');
+        arrow.className = 'open-icon';
+        arrow.innerHTML = openIcon;
+        const hint = document.createElement('span');
+        hint.className = 'sr-only';
+        hint.textContent = '（在新分頁開啟）';
+        meta.append(type, arrow, hint);
+        link.append(icon, details, meta);
+        item.append(link);
+        fragment.append(item);
+      }
+
+      list.replaceChildren(fragment);
+      document.getElementById('results-heading').textContent = terms.length ? '搜尋結果' : '所有文章';
+      document.getElementById('result-count').textContent = terms.length ? `找到 ${matches.length} / ${files.length} 個檔案` : `共 ${files.length} 個檔案`;
+      clearButton.hidden = input.value.length === 0;
+      emptyState.hidden = matches.length > 0;
+      document.getElementById('empty-title').textContent = files.length ? '找不到符合的文章' : '目前沒有文章';
+      document.getElementById('empty-description').textContent = files.length ? '試試其他關鍵字，或減少搜尋條件。' : '新增教材並更新索引後，文章就會顯示在這裡。';
+      document.getElementById('reset-search').hidden = files.length === 0;
+    }
+
+    function resetSearch() {
+      input.value = '';
+      render();
+      input.focus();
+    }
+
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', event => { if (event.key === 'Escape') resetSearch(); });
+    clearButton.addEventListener('click', resetSearch);
+    document.getElementById('reset-search').addEventListener('click', resetSearch);
+    document.getElementById('search-form').addEventListener('submit', event => { event.preventDefault(); render(); });
+    render();
+  </script>
+</body>
+</html>
